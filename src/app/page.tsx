@@ -1,65 +1,182 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useState, useMemo } from "react";
+import { Breadcrumb } from "@/components/Breadcrumb";
+import { OutputPanel } from "@/components/OutputPanel";
+import { SelectionForm, type Selection } from "@/components/SelectionForm";
+import { faults } from "@/data/faults";
+
+const emptySelection: Selection = {
+  environment: null,
+  faultId: null,
+  scope: null,
+  auth: null,
+};
+
+export default function HomePage() {
+  const [selection, setSelection] = useState<Selection>(emptySelection);
+
+  const fault = useMemo(
+    () =>
+      selection.faultId
+        ? faults.find((f) => f.id === selection.faultId)
+        : undefined,
+    [selection.faultId],
+  );
+
+  const isComplete = fault
+    ? fault.environment === "kubernetes"
+      ? selection.scope !== null
+      : selection.auth !== null
+    : false;
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <div className="min-h-screen bg-zinc-950 text-zinc-100">
+      <header className="border-b border-zinc-900 bg-zinc-950/95 backdrop-blur supports-[backdrop-filter]:bg-zinc-950/80">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
+          <div className="flex items-center gap-3">
+            <Logo />
+            <div>
+              <h1 className="text-sm font-semibold tracking-tight text-zinc-100">
+                Chaos Permissions Helper
+              </h1>
+              <p className="text-[11px] uppercase tracking-wider text-zinc-500">
+                Harness Chaos Engineering
+              </p>
+            </div>
+          </div>
+          <a
+            href="https://developer.harness.io/docs/chaos-engineering/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hidden text-xs text-zinc-400 hover:text-zinc-200 sm:inline"
+          >
+            developer.harness.io
+          </a>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-7xl px-6 py-8">
+        <div className="mb-6 flex items-center justify-between gap-3 rounded-md border border-zinc-900 bg-zinc-950/60 px-4 py-3">
+          <div className="min-w-0">
+            <p className="mb-1 text-[11px] uppercase tracking-wider text-zinc-500">
+              Selection
+            </p>
+            <Breadcrumb selection={selection} />
+          </div>
+          <button
+            type="button"
+            onClick={() => setSelection(emptySelection)}
+            disabled={selection.environment === null}
+            className="shrink-0 rounded-md border border-zinc-800 bg-zinc-900/60 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:border-zinc-700 hover:bg-zinc-900 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Reset
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
+          <section
+            aria-label="Configure"
+            className="rounded-lg border border-zinc-900 bg-zinc-950/40 p-5"
+          >
+            <div className="mb-5">
+              <h2 className="text-sm font-semibold text-zinc-100">
+                Configure
+              </h2>
+              <p className="mt-1 text-[13px] text-zinc-400">
+                Answer a few questions and the right permissions appear on the
+                right. Nothing leaves your browser.
+              </p>
+            </div>
+            <SelectionForm selection={selection} onChange={setSelection} />
+          </section>
+
+          <section
+            aria-label="Output"
+            className="rounded-lg border border-zinc-900 bg-zinc-950/40 p-5"
+          >
+            <div className="mb-5 flex items-center justify-between">
+              <div>
+                <h2 className="text-sm font-semibold text-zinc-100">
+                  Required permissions
+                </h2>
+                <p className="mt-1 text-[13px] text-zinc-400">
+                  Copy the artifacts below and apply them before running the
+                  experiment.
+                </p>
+              </div>
+            </div>
+
+            {fault && isComplete ? (
+              <OutputPanel
+                fault={fault}
+                scope={selection.scope}
+                auth={selection.auth}
+              />
+            ) : (
+              <EmptyState selection={selection} />
+            )}
+          </section>
+        </div>
+
+        <footer className="mt-12 border-t border-zinc-900 pt-5 text-[11px] text-zinc-600">
+          <p>
+            Permission data is bundled at build time from the public Harness
+            docs. Every output panel links back to its source page so you can
+            verify before applying.
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+        </footer>
       </main>
+    </div>
+  );
+}
+
+function EmptyState({ selection }: { selection: Selection }) {
+  const message = (() => {
+    if (!selection.environment) {
+      return "Start by picking a target environment.";
+    }
+    if (!selection.faultId) {
+      return "Pick a fault to see the permissions it needs.";
+    }
+    if (selection.environment === "kubernetes" && !selection.scope) {
+      return "Choose Cluster-wide or Namespace to render the RBAC manifest.";
+    }
+    if (selection.environment === "aws" && !selection.auth) {
+      return "Pick an authentication method to render setup steps.";
+    }
+    return "Almost there.";
+  })();
+
+  return (
+    <div className="flex min-h-[24rem] items-center justify-center rounded-md border border-dashed border-zinc-800 bg-zinc-950/60 px-6 py-10 text-center">
+      <div className="space-y-1">
+        <p className="text-sm text-zinc-300">No output yet</p>
+        <p className="text-[13px] text-zinc-500">{message}</p>
+      </div>
+    </div>
+  );
+}
+
+function Logo() {
+  return (
+    <div
+      aria-hidden
+      className="flex h-8 w-8 items-center justify-center rounded-md border border-zinc-800 bg-zinc-900"
+    >
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        className="text-sky-400"
+      >
+        <path d="M3 6L8 2L13 6V10L8 14L3 10V6Z" strokeLinejoin="round" />
+        <path d="M8 6V14" />
+        <path d="M3 6L8 10L13 6" />
+      </svg>
     </div>
   );
 }

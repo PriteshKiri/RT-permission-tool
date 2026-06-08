@@ -1,36 +1,64 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Chaos Permissions Helper
 
-## Getting Started
+A small static web app that hands Harness Chaos Engineering users the exact set of permissions they need to apply before running an experiment. Pick a target environment, a fault, and the relevant modifiers; the app outputs ready-to-apply Kubernetes RBAC manifests or AWS IAM policy JSON.
 
-First, run the development server:
+No login, no backend, no database. Everything is a client-side lookup against a typed dataset bundled at build time.
+
+## Scope
+
+- Kubernetes faults: Pod Delete, Pod Network Loss, Pod CPU Hog, Container Kill, Node Drain.
+- AWS faults: EC2 Stop by ID, EC2 Stop by Tag, EBS Loss by ID, ECS Agent Stop, plus the superset policy that covers all AWS faults.
+- Kubernetes scope picker (cluster-wide or namespace) with invalid combinations disabled (Node Drain is cluster-only).
+- AWS auth picker (IRSA or Kubernetes Secret) that swaps only the setup steps, not the IAM policy itself.
+
+Out of scope for this MVP: a "what permissions do I already have" diff, GCP / Azure, Linux / Windows targets, anything that requires a backend.
+
+## Stack
+
+- Next.js 16 (App Router) with TypeScript
+- Tailwind CSS v4
+- Statically exported (`output: "export"` in `next.config.ts`), so the build folder can be served from any static host
+
+## Run locally
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The app is at `http://localhost:3000`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Build a static site
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run build
+```
 
-## Learn More
+The static output lands in `out/`. Serve that directory with any static host or `npx serve out`.
 
-To learn more about Next.js, take a look at the following resources:
+## Project layout
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```
+src/
+  app/
+    layout.tsx          Root layout and metadata
+    page.tsx            Composes the wizard and output panel
+    globals.css         Dark theme tokens + scrollbar styles
+  components/
+    SelectionForm.tsx   Conditional wizard (env, fault, scope or auth)
+    OutputPanel.tsx     Renders the K8s or AWS output
+    CodeBlock.tsx       Copy button + token highlighting + placeholder badges
+    Breadcrumb.tsx      Compact running-selection summary
+  data/
+    faults.ts           The fixed dataset, transcribed from the Harness docs
+  lib/
+    types.ts            Fault / rule / statement type definitions
+    generators.ts       YAML and JSON generators
+    highlight.ts        Dependency-free token highlighter
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Adding a fault
 
-## Deploy on Vercel
+Append a new object to `src/data/faults.ts`. The type system enforces the required shape. For Kubernetes faults, transcribe each rule directly from the corresponding Harness doc page. For AWS faults, copy the IAM policy block verbatim and split it into `statements`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Always link the new entry's `docUrl` to its source page so the "Verify against Harness docs" link points at the right place.
